@@ -9,6 +9,7 @@
   },
   "files": [
     "src/",
+    "test/",
     "signatures.json",
     "README.md",
     "LICENSE",
@@ -24,10 +25,9 @@
   "keywords": [
     "ai-agents",
     "process",
-    "security",
     "mcp",
     "observability",
-    "supply-chain"
+    "devops"
   ],
   "license": "Apache-2.0",
   "repository": {
