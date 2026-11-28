@@ -2,6 +2,12 @@
 
 **Every AI process running on this machine, and what a stop could not reach.**
 
+**An ops tool, not a security tool.** It reads the process table twice, names the AI processes it
+can attribute to a signature it carries, and stops them when you ask. It is for work you started and
+want to stop. It is not a defence against hostile software: anything that re-spawns itself, resists
+a signal or hides from `ps` is outside what it does. Coverage is uneven too. All eight signatures
+were confirmed on macOS and none yet on Linux, and every run says so.
+
 Published as `iops-rollcall`, and the command it installs is `rollcall`. The unprefixed name is
 refused by npm as too similar to an existing `roll-call`, which is worth saying out loud rather than
 leaving as a puzzle — and `iops-rooms` already uses the same shape.
@@ -176,9 +182,7 @@ It reports what is running and what it could not reach. It does not tell you whe
 should be, does not rank anything, and does not recommend an action. That is not a verdict withheld;
 it is a verdict this tool does not have.
 
-It is also not a defence against hostile software. Anything that re-spawns itself, resists a signal
-or hides from `ps` is outside what this does, and it says so rather than implying a fight it never
-had. This is for work you started and want to stop.
+Nor does it claim a fight it never had: what it will not stop is said at the top of this page.
 
 ## Verbs
 
