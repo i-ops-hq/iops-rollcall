@@ -2,6 +2,9 @@
 
 **Every AI process running on this machine, and what a stop could not reach.**
 
+*One layer of [Vinci](https://i-ops.dev), the I-Ops runtime, published on its own. Vinci is the
+product; this is the part of it whose claim you can check without installing the rest.*
+
 **An ops tool, not a security tool.** It reads the process table twice, names the AI processes it
 can attribute to a signature it carries, and stops them when you ask. It is for work you started and
 want to stop. It is not a defence against hostile software: anything that re-spawns itself, resists
@@ -235,4 +238,5 @@ enough on its own; someone else can add the row from that.
 Please do not guess a path. A guessed signature matches nothing, behind a test that proves nothing,
 in a report silently missing a program it claims to cover.
 
-Apache-2.0. Part of [I-Ops](https://i-ops.dev).
+Apache-2.0. Part of **[I-Ops](https://i-ops.dev)** — this reports what is running, and
+[assurance](https://github.com/i-ops-hq/assurance) reports what it did.
