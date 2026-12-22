@@ -5,7 +5,7 @@
 // did not achieve is worse than no kill switch, because the person reads the line, believes the
 // machine is quiet, and stops looking.
 
-import { ancestryOf } from "./attribute.js";
+import { ancestryOf, exeName } from "./attribute.js";
 
 /** Grace between SIGTERM and SIGKILL. A process gets a chance to close its files. */
 export const DEFAULT_GRACE_MS = 2000;
@@ -95,4 +95,62 @@ export async function stopPids(pids, { escalateAfterMs = DEFAULT_GRACE_MS, escal
 export function descendantsOf(pid, rows) {
   const byPid = new Map(rows.map((r) => [r.pid, r]));
   return rows.filter((row) => row.pid !== pid && ancestryOf(row.pid, byPid).some((a) => a.pid === pid));
+}
+
+/**
+ * Everything `stop` would signal: the agents it names, and what each of them started.
+ *
+ * One function, used by the stop verb and by the list's account of what runs beneath an agent, so
+ * the two cannot disagree. An application is reported and never signalled, and so is everything
+ * beneath it; a non-application agent takes what it started down with it, named or not. A child no
+ * signature names gets its executable as a label, because a blank one prints as "·  — pid 4121".
+ */
+export function stopTargets(attributed, { self = process.pid } = {}) {
+  const { signal, reportOnly, excluded } = plan(attributed, { self });
+  const targets = new Map();
+  for (const proc of signal) {
+    targets.set(proc.pid, proc);
+    for (const child of descendantsOf(proc.pid, attributed)) {
+      if (child.isSelf || child.isApp) continue;
+      targets.set(child.pid, child.matched ? child : { ...child, label: exeName(child.comm) });
+    }
+  }
+  return { signal, reportOnly, excluded, targets };
+}
+
+/**
+ * Processes an agent started that no signature names, grouped by executable and by what a stop
+ * would do to them.
+ *
+ * An agent's MCP servers, build tools and scripts live here. They are not recognised, so they were
+ * invisible; they are shown by executable name only, because telling an MCP server from any other
+ * node process takes the command line, which this never reads. This command's own children are
+ * excluded, since `ps` is a descendant of an agent when rollcall runs inside one.
+ */
+export function underAgents(attributed, { self = process.pid } = {}) {
+  const byPid = new Map(attributed.map((r) => [r.pid, r]));
+  const { targets } = stopTargets(attributed, { self });
+  const signalPids = [];
+  const leavePids = [];
+  const signalNames = new Map();
+  const leaveNames = new Map();
+
+  for (const proc of attributed) {
+    if (proc.matched || proc.isSelf) continue;
+    const ancestors = ancestryOf(proc.pid, byPid);
+    if (ancestors.some((a) => a.pid === self)) continue;
+    if (!ancestors.some((a) => a.matched)) continue;
+
+    const name = exeName(proc.comm);
+    const wouldSignal = targets.has(proc.pid);
+    (wouldSignal ? signalPids : leavePids).push(proc.pid);
+    const counts = wouldSignal ? signalNames : leaveNames;
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+
+  const ranked = (counts) =>
+    [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  return { wouldSignal: ranked(signalNames), wouldLeave: ranked(leaveNames), signalPids, leavePids };
 }

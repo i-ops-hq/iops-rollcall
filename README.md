@@ -11,57 +11,48 @@ want to stop. It is not a defence against hostile software: anything that re-spa
 a signal or hides from `ps` is outside what it does. Coverage is uneven too. All eight signatures
 were confirmed on macOS and none yet on Linux, and every run says so.
 
-Published as `iops-rollcall`, and the command it installs is `rollcall`. The unprefixed name is
-refused by npm as too similar to an existing `roll-call`, which is worth saying out loud rather than
-leaving as a puzzle — and `iops-rooms` already uses the same shape.
+## Try it
 
 ```bash
-npx iops-rollcall@0.1.4
+npx iops-rollcall@0.1.5
 ```
 
-Zero dependencies. Check it rather than believe it:
-
-```bash
-npm i iops-rollcall@0.1.4 && npm ls
-```
-```
-your-project@1.0.0
-`-- iops-rollcall@0.1.4
-```
-
-Nothing beneath it. That is the whole tree.
-
-**`npm view iops-rollcall dependencies` prints nothing at all**, which looks like a failed command
-and is not — npm omits the field entirely when a package has none, so blank *is* the answer. It is
-a poor way to learn something, which is why the check above is the one on this page.
-
-This tool exists partly because of dependency-level attacks through npm, so shipping on npm is only
-defensible if you can verify that claim before you run anything. **The version is pinned in every
-example here on purpose**: a bare `npx iops-rollcall` resolves whatever was published most recently,
-at run time, which is the attack shape this is about.
+That only reads. It lists the AI processes running here, and ends by naming the other commands.
+When you want to end the ones you started, `stop --dry-run` shows what a stop would signal and
+`stop` does it. [Stopping](#stopping) says what it will not touch.
 
 ## What a first run looks like
 
 ```
-$ npx iops-rollcall@0.1.4
+$ npx iops-rollcall@0.1.5
 
-22 processes matched, of 599 running — 1 application and 5 others.
+9 processes matched, of 54 running — 1 application and 1 other.
 
-  · Claude — pid 1296, plus 16 helper processes
+  · Claude — pid 41, plus 4 processes from inside the app and 3 shells it started
       an application, so a stop reports it and leaves it running
       it can start agents again
-      this command runs inside it
-  · Codex — pid 10451
-  · Claude Code — pid 18284
-  · llama-server — pid 53492
+  · Ollama — pid 80
 
-Read 599 processes against 8 signatures, last checked on a real machine 2026-09-11.
-6 processes report a name and no path, so no signature can be applied to them: Core Audio
-Driver (MSTeamsAudioDevice.driver), autofsd, automountd, and more.
-Not looked for: anything running on another machine, any request already in flight, any agent
-these signatures do not name, and any work that has not started yet. Those are outside the
-numbers above rather than counted as zero.
+Also running beneath these, and named by no signature (executable names only):
+  a stop would signal: python3
+  a stop would leave running: node ×2, python3
+MCP servers may be among them. Telling which would take the command lines, and this
+never reads one.
+
+Read 54 processes against 8 signatures, last checked on a real machine 2026-09-11.
+Not looked for: anything running on another machine, any request already in flight, any
+agent these signatures do not name, and any work that has not started yet. Those are
+outside the numbers above rather than counted as zero.
+
+Commands:
+  rollcall stop --dry-run   what a stop would signal, without signalling anything
+  rollcall schedules        what will start an agent later
+  rollcall --help           every command
 ```
+
+That is the output for a sample process table, small enough to read at a glance; on your
+machine it lists what is running there. The section under the application and Ollama is what
+they started that no signature names, and what a stop would do to each.
 
 Most people cannot say what AI processes are running on their machine right now. That is the
 everyday reason this exists, and it needs no incident.
@@ -69,8 +60,8 @@ everyday reason this exists, and it needs no incident.
 ## Stopping
 
 ```bash
-npx iops-rollcall@0.1.4 stop --dry-run   # what it would signal
-npx iops-rollcall@0.1.4 stop             # signal it, verify each one, write a record
+npx iops-rollcall@0.1.5 stop --dry-run   # what it would signal
+npx iops-rollcall@0.1.5 stop             # signal it, verify each one, write a record
 ```
 
 No confirmation prompt. A switch that asks *are you sure* during an incident is broken, and the
@@ -96,7 +87,7 @@ A process list answers what is running. It says nothing about the launchd agent 
 agent at login, or the timer that will run one at three in the morning.
 
 ```bash
-npx iops-rollcall@0.1.4 schedules
+npx iops-rollcall@0.1.5 schedules
 ```
 
 **It reads and changes nothing.** Disabling a schedule is reversible and is deliberately not here:
@@ -111,9 +102,41 @@ state could not be read is a third. It reports whichever it has and never folds 
 scheduled command that names no absolute path yields nothing rather than a guess, because inventing
 one is how a registry starts matching text again.
 
+## Installing, and checking what you install
+
+Published as `iops-rollcall`, and the command it installs is `rollcall`. The unprefixed name is
+refused by npm as too similar to an existing `roll-call`, which is worth saying out loud rather than
+leaving as a puzzle — and `iops-rooms` already uses the same shape.
+
+Zero dependencies. Check it rather than believe it:
+
+```bash
+npm i iops-rollcall@0.1.5 && npm ls
+```
+```
+your-project@1.0.0
+`-- iops-rollcall@0.1.5
+```
+
+Nothing beneath it. That is the whole tree.
+
+**`npm view iops-rollcall dependencies` prints nothing at all**, which looks like a failed command
+and is not — npm omits the field entirely when a package has none, so blank *is* the answer. It is
+a poor way to learn something, which is why the check above is the one on this page.
+
+This tool exists partly because of dependency-level attacks through npm, so shipping on npm is only
+defensible if you can verify that claim before you run anything. **The version is pinned in every
+example here on purpose**: a bare `npx iops-rollcall` resolves whatever was published most recently,
+at run time, which is the attack shape this is about.
+
 ## What is in scope, and it is a boundary rather than a filter
 
 AI processes, and terminal sessions those processes started. Nothing else.
+
+That is the boundary for acting. For looking, the list also names what those processes started
+that no signature recognises, by executable name only and never by what was typed after it, and
+says for each group whether a stop would signal it. A stop signals what a non-application agent
+started and leaves everything beneath an application running, which the list now says out loud.
 
 **A shell you opened is never listed, never stopped, never counted.** The rule that decides is
 ancestry, not the executable, because the executable is identical either way: the same `/bin/zsh` is
@@ -172,7 +195,7 @@ request must show, and how rows are trusted once there are more of them than one
 You can also point it at your own list without waiting for that:
 
 ```bash
-npx iops-rollcall@0.1.4 --registry ./my-agents.json
+npx iops-rollcall@0.1.5 --registry ./my-agents.json
 ```
 
 A file is an array of rows in the same shape as the built-in ones, and it goes through the same

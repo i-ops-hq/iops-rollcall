@@ -1,3 +1,36 @@
+# 0.1.5
+
+**The list now says what it can do next, and counts what it found as what it is.** `rollcall stop`
+has shipped since 0.1.0 and a careful reader still suggested adding a stop button: the list ended
+without a word about it. It now ends with the commands, and names `stop --dry-run` only when there
+is something for a stop to signal.
+
+**"Helper processes" folded two different things together.** An application's own processes and the
+shells it started were one number. They are now counted apart, `plus 20 processes from inside the
+app and 15 shells it started`, because a shell is in scope because of who started it and an app
+helper is in scope because of what it is.
+
+**The app is no longer the lowest pid.** Pids wrap, so a shell started last week can have a lower
+number than the application that started it, and the entry would have been named after the shell.
+The app is now the lowest pid among processes it owns.
+
+`--help` leads with what the tool is for, the README opens with a command to run and a sample of
+what it prints, and a test now holds every version pin in the README to `package.json`, which only
+one of eight pins was checked against (#3). The package ships `test/`, so its claims can be checked
+from the tarball (#4).
+
+**The list now shows what an agent started that no signature names, and what a stop would do to
+it.** MCP servers, build tools and scripts were invisible: on one machine, 13 `node` and 6 `git`
+processes beneath the Claude app were not in any count. They are shown by executable name, never by
+the words typed after it, in two groups, `a stop would signal` and `a stop would leave running`.
+It cannot say which `node` is an MCP server, because that takes the command line, and the section
+says so. **The groups come from the same function `stop` uses**, and a test holds the two together:
+a stop signals everything beneath a non-application agent, named or not, and leaves everything
+beneath an application alone.
+
+**`stop --dry-run` no longer prints a blank label** for a process beneath an agent that no signature
+names; it prints the executable.
+
 # 0.1.4
 
 **A misspelled `--dry-run` no longer performs the stop.** Every unknown flag was kept and never

@@ -16,6 +16,18 @@ function basename(path) {
   return cut === -1 ? path : path.slice(cut + 1);
 }
 
+/**
+ * What to call a process nothing names: its executable, and nothing a person typed.
+ *
+ * Some systems rewrite a process title to its command line (`npm exec some-package@1.2.3 mcp`), and
+ * this tool says it never reads one. A path gives its basename. A bare title gives its first word.
+ */
+export function exeName(comm) {
+  const text = (comm || "").trim();
+  if (!text) return "unknown";
+  return text.startsWith("/") ? basename(text) : text.split(/\s+/)[0];
+}
+
 function isShell(comm) {
   return SHELLS.has(basename(comm || ""));
 }
