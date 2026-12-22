@@ -19,6 +19,9 @@ import { descendantsOf, plan, stopPids } from "./stop.js";
 
 const HELP = `rollcall — every AI process on this machine, and what a stop could not reach
 
+For when you want to know what AI agents are running right now, and to stop the ones you started.
+Start with \`rollcall\`, which only reads. Then \`rollcall stop --dry-run\` shows what a stop would do.
+
   rollcall              list what is running (the default; reads only)
   rollcall list         the same, said out loud
   rollcall stop         signal what it can attribute, verify each one, write a record

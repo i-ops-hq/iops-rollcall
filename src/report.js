@@ -40,12 +40,13 @@ function line(proc) {
 }
 
 /**
- * Applications collapse to one entry each, with their helper count beside them.
+ * Applications collapse to one entry each, with their members counted beside them: the app's own
+ * processes, and the shells it started, which are in scope because of who started them.
  *
  * On the machine this was written on, 22 processes matched and 15 were Electron helpers of a single
  * desktop app: renderers, a GPU process, a crashpad handler. Listing those as fifteen findings is
  * the inflated number this whole family of tools exists to refuse, and it also buries the two lines
- * that matter. The helpers are counted, not hidden.
+ * that matter. They are counted, not hidden — and counted as what they are.
  */
 function groupApps(found) {
   const apps = new Map();
@@ -56,13 +57,29 @@ function groupApps(found) {
       continue;
     }
     const key = proc.signature.id;
-    const seen = apps.get(key);
-    if (!seen || proc.pid < seen.root.pid) {
-      apps.set(key, { root: proc, helpers: (seen ? seen.helpers : -1) + 1, self: (seen && seen.self) || proc.isSelf });
-    } else {
-      seen.helpers += 1;
-      seen.self = seen.self || proc.isSelf;
+    let entry = apps.get(key);
+    if (!entry) {
+      entry = { root: proc, own: 0, shells: 0, self: false };
+      apps.set(key, entry);
     }
+    // The app is the lowest pid among processes it owns, never a shell it started: pids wrap, so a
+    // shell started last week can have a lower number than the app that started it. Whichever one
+    // is displaced becomes one of its members, so the root is never also counted among them.
+    const outranks = (a, b) => (Boolean(a.viaAncestor) !== Boolean(b.viaAncestor) ? !a.viaAncestor : a.pid < b.pid);
+    let member = proc;
+    if (outranks(proc, entry.root)) {
+      member = entry.root;
+      entry.root = proc;
+    } else if (proc === entry.root) {
+      member = null;
+    }
+    if (member) {
+      // A shell is here because the app started it, which is a different fact from being one of
+      // the app's own processes, and "helper" folded the two together.
+      if (member.viaAncestor) entry.shells += 1;
+      else entry.own += 1;
+    }
+    entry.self = entry.self || proc.isSelf;
   }
   return { apps: [...apps.values()], rest };
 }
@@ -82,8 +99,11 @@ export function formatList(attributed, gaps, signatures) {
     );
     out.push("");
     for (const app of apps) {
-      const helpers = app.helpers ? `, plus ${plural(app.helpers, "helper process", "helper processes")}` : "";
-      out.push(`  · ${app.root.label} — pid ${app.root.pid}${helpers}`);
+      const parts = [];
+      if (app.own) parts.push(`${plural(app.own, "process", "processes")} from inside the app`);
+      if (app.shells) parts.push(`${plural(app.shells, "shell", "shells")} it started`);
+      const members = parts.length ? `, plus ${parts.join(" and ")}` : "";
+      out.push(`  · ${app.root.label} — pid ${app.root.pid}${members}`);
       out.push("      an application, so a stop reports it and leaves it running");
       if (app.root.mayRestart) out.push("      it can start agents again");
       if (app.self) out.push("      this command runs inside it");
@@ -98,7 +118,26 @@ export function formatList(attributed, gaps, signatures) {
 
   out.push("");
   out.push(coverage(gaps, signatures));
+  out.push("");
+  out.push(nextSteps(found.length > 0));
   return `${out.join("\n")}\n`;
+}
+
+/**
+ * The commands, named where somebody is already looking.
+ *
+ * `rollcall stop` shipped in 0.1.0 and a careful reader still suggested adding a stop button,
+ * because the list ended without a word about it. This says what the verbs are and what each one
+ * does to what is listed above. It says nothing about whether anything listed should be stopped,
+ * which is the verdict this tool does not have. `stop` is only named when there is something for
+ * it to signal.
+ */
+function nextSteps(foundAny) {
+  const out = [];
+  if (foundAny) out.push("  rollcall stop --dry-run   what a stop would signal, without signalling anything");
+  out.push("  rollcall schedules        what will start an agent later");
+  out.push("  rollcall --help           every command");
+  return `Commands:\n${out.join("\n")}`;
 }
 
 /** The stop verb. The count and its caveats travel together. */

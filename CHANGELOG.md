@@ -1,3 +1,27 @@
+# 0.1.5
+
+**The list now says what it can do next, and counts what it found as what it is.** `rollcall stop`
+has shipped since 0.1.0 and a careful reader still suggested adding a stop button: the list ended
+without a word about it. It now ends with the commands, and names `stop --dry-run` only when there
+is something for a stop to signal.
+
+**"Helper processes" folded two different things together.** An application's own processes and the
+shells it started were one number. They are now counted apart, `plus 20 processes from inside the
+app and 15 shells it started`, because a shell is in scope because of who started it and an app
+helper is in scope because of what it is.
+
+**The app is no longer the lowest pid.** Pids wrap, so a shell started last week can have a lower
+number than the application that started it, and the entry would have been named after the shell.
+The app is now the lowest pid among processes it owns.
+
+`--help` leads with what the tool is for, the README opens with a command to run and a sample of
+what it prints, and a test now holds every version pin in the README to `package.json`, which only
+one of eight pins was checked against (#3). The package ships `test/`, so its claims can be checked
+from the tarball (#4).
+
+What this does not change: MCP servers an application starts are still not listed, because no
+signature names them and this reads the executable path, never the command line.
+
 # 0.1.4
 
 **A misspelled `--dry-run` no longer performs the stop.** Every unknown flag was kept and never
