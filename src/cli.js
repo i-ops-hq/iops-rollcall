@@ -15,7 +15,7 @@ import { formatList, formatSchedules, formatStop, wrap } from "./report.js";
 import { mostRecentRecord, writeRecord } from "./record.js";
 import { CHECKED_ON, SIGNATURES, loadSignatures, signatureFor } from "./registry.js";
 import { readSchedules } from "./schedules.js";
-import { descendantsOf, plan, stopPids } from "./stop.js";
+import { stopPids, stopTargets, underAgents } from "./stop.js";
 
 const HELP = `rollcall — every AI process on this machine, and what a stop could not reach
 
@@ -124,15 +124,8 @@ async function main(argv) {
     return 0;
   }
 
-  const { signal, reportOnly, excluded } = plan(attributed);
   // Stopping an agent stops the work it started, which is the shells and helpers beneath it.
-  const targets = new Map();
-  for (const proc of signal) {
-    targets.set(proc.pid, proc);
-    for (const child of descendantsOf(proc.pid, attributed)) {
-      if (!child.isSelf && !child.isApp) targets.set(child.pid, child);
-    }
-  }
+  const { reportOnly, excluded, targets } = stopTargets(attributed);
 
   if (flags.has("--dry-run")) {
     const would = [...targets.values()];
@@ -190,6 +183,7 @@ function summary(attributed, gaps, signatures = SIGNATURES) {
     signaturesCheckedOn: CHECKED_ON,
     matched: attributed.filter((p) => p.matched).map(brief),
     reportsNameWithoutPath: gaps.noPath,
+    underAgents: (({ wouldSignal, wouldLeave }) => ({ wouldSignal, wouldLeave }))(underAgents(attributed)),
     notLookedFor: [
       "anything running on another machine",
       "any request already in flight",

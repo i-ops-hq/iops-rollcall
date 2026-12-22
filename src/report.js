@@ -11,6 +11,7 @@
 // never need the words at all — not even to disown them.
 
 import { CHECKED_ON, SIGNATURES, verifiedPlatforms } from "./registry.js";
+import { underAgents } from "./stop.js";
 
 /** How many signatures a run used. Passed in, because --registry means it is not always ours. */
 const count = (signatures) => (signatures || SIGNATURES).length;
@@ -85,7 +86,7 @@ function groupApps(found) {
 }
 
 /** The read-only verb. Names everyone present. */
-export function formatList(attributed, gaps, signatures) {
+export function formatList(attributed, gaps, signatures, { self = process.pid } = {}) {
   const found = attributed.filter((p) => p.matched);
   const out = [];
 
@@ -116,11 +117,53 @@ export function formatList(attributed, gaps, signatures) {
     }
   }
 
+  const beneath = beneathAgents(underAgents(attributed, { self }));
+  if (beneath) out.push("", beneath);
+
   out.push("");
   out.push(coverage(gaps, signatures));
   out.push("");
   out.push(nextSteps(found.length > 0));
   return `${out.join("\n")}\n`;
+}
+
+const SHOWN = 6;
+
+/** Executable names, wrapped between names and never inside one: "Google Chrome Helper" has spaces. */
+function nameLines(label, list) {
+  const items = list.slice(0, SHOWN).map((u) => (u.count > 1 ? `${u.name} ×${u.count}` : u.name));
+  const more = list.length - SHOWN;
+  if (more > 0) items.push(`and ${plural(more, "other executable", "other executables")}`);
+  const lines = [];
+  let line = `  ${label}`;
+  items.forEach((item, i) => {
+    const piece = `${i === 0 ? " " : ", "}${item}`;
+    if (line.length + piece.length > 92 && i > 0) {
+      lines.push(`${line},`);
+      line = `      ${item}`;
+    } else {
+      line += piece;
+    }
+  });
+  lines.push(line);
+  return lines;
+}
+
+/**
+ * What an agent started that no signature names, by executable, under what a stop would do to it.
+ *
+ * Executable names only, never the words after them. Which of these is an MCP server cannot be
+ * told from the process table; saying so is part of the section, because a list of `node` that
+ * implied it knew would be a claim this tool does not have the evidence for.
+ */
+function beneathAgents({ wouldSignal, wouldLeave }) {
+  if (!wouldSignal.length && !wouldLeave.length) return "";
+  const out = ["Also running beneath these, and named by no signature (executable names only):"];
+  if (wouldSignal.length) out.push(...nameLines("a stop would signal:", wouldSignal));
+  if (wouldLeave.length) out.push(...nameLines("a stop would leave running:", wouldLeave));
+  out.push("MCP servers may be among them. Telling which would take the command lines, and this");
+  out.push("never reads one.");
+  return out.join("\n");
 }
 
 /**

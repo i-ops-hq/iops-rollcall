@@ -19,8 +19,17 @@ what it prints, and a test now holds every version pin in the README to `package
 one of eight pins was checked against (#3). The package ships `test/`, so its claims can be checked
 from the tarball (#4).
 
-What this does not change: MCP servers an application starts are still not listed, because no
-signature names them and this reads the executable path, never the command line.
+**The list now shows what an agent started that no signature names, and what a stop would do to
+it.** MCP servers, build tools and scripts were invisible: on one machine, 13 `node` and 6 `git`
+processes beneath the Claude app were not in any count. They are shown by executable name, never by
+the words typed after it, in two groups, `a stop would signal` and `a stop would leave running`.
+It cannot say which `node` is an MCP server, because that takes the command line, and the section
+says so. **The groups come from the same function `stop` uses**, and a test holds the two together:
+a stop signals everything beneath a non-application agent, named or not, and leaves everything
+beneath an application alone.
+
+**`stop --dry-run` no longer prints a blank label** for a process beneath an agent that no signature
+names; it prints the executable.
 
 # 0.1.4
 

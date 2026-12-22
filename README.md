@@ -26,17 +26,20 @@ When you want to end the ones you started, `stop --dry-run` shows what a stop wo
 ```
 $ npx iops-rollcall@0.1.5
 
-37 processes matched, of 685 running — 1 application and 1 other.
+9 processes matched, of 54 running — 1 application and 1 other.
 
-  · Claude — pid 65193, plus 20 processes from inside the app and 15 shells it started
+  · Claude — pid 41, plus 4 processes from inside the app and 3 shells it started
       an application, so a stop reports it and leaves it running
       it can start agents again
-      this command runs inside it
-  · Codex — pid 66626
+  · Ollama — pid 80
 
-Read 685 processes against 8 signatures, last checked on a real machine 2026-09-11.
-19 processes report a name and no path, so no signature can be applied to them,
-including -zsh, Core Audio Driver (MSTeamsAudioDevice.driver), _, autofsd and others.
+Also running beneath these, and named by no signature (executable names only):
+  a stop would signal: python3
+  a stop would leave running: node ×2, python3
+MCP servers may be among them. Telling which would take the command lines, and this
+never reads one.
+
+Read 54 processes against 8 signatures, last checked on a real machine 2026-09-11.
 Not looked for: anything running on another machine, any request already in flight, any
 agent these signatures do not name, and any work that has not started yet. Those are
 outside the numbers above rather than counted as zero.
@@ -46,6 +49,10 @@ Commands:
   rollcall schedules        what will start an agent later
   rollcall --help           every command
 ```
+
+That is the output for a sample process table, small enough to read at a glance; on your
+machine it lists what is running there. The section under the application and Ollama is what
+they started that no signature names, and what a stop would do to each.
 
 Most people cannot say what AI processes are running on their machine right now. That is the
 everyday reason this exists, and it needs no incident.
@@ -125,6 +132,11 @@ at run time, which is the attack shape this is about.
 ## What is in scope, and it is a boundary rather than a filter
 
 AI processes, and terminal sessions those processes started. Nothing else.
+
+That is the boundary for acting. For looking, the list also names what those processes started
+that no signature recognises, by executable name only and never by what was typed after it, and
+says for each group whether a stop would signal it. A stop signals what a non-application agent
+started and leaves everything beneath an application running, which the list now says out loud.
 
 **A shell you opened is never listed, never stopped, never counted.** The rule that decides is
 ancestry, not the executable, because the executable is identical either way: the same `/bin/zsh` is
